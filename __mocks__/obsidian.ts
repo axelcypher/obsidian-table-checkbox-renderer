@@ -2,6 +2,8 @@
 export class Plugin {
   async onload() {}
   onunload() {}
+  registerEditorExtension(_extension: unknown) {}
+  registerMarkdownPostProcessor(_processor: unknown) {}
 }
 
 export class MarkdownView {}
