@@ -1,6 +1,6 @@
 import { Plugin, MarkdownPostProcessorContext, TFile } from 'obsidian';
-import { getCheckboxCountsPerCell, getSourceLineNumber } from './markdown-helpers';
-import { getSourceLine } from './obsidian-helpers';
+import { findTable, getCheckboxCountsPerCell, getSourceLineNumber, isSameRow } from './markdown-helpers';
+import { getSourceLines } from './obsidian-helpers';
 import { renderCellCheckboxes } from './render-cell-checkboxes';
 import { livePreviewTableCheckboxes } from './live-preview';
 
@@ -14,17 +14,23 @@ export default class TableCheckboxRendererPlugin extends Plugin {
 
     // Reading view
     this.registerMarkdownPostProcessor(async (el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
-      el.querySelectorAll('table').forEach(table => {
-        let dataRowIdx = 0;
-        table.querySelectorAll('tr').forEach(async (row) => {
-          if (!row.querySelector('td')) return;
-          const section = typeof ctx.getSectionInfo === 'function' ? ctx.getSectionInfo(el) : null;
-          const lineNum = getSourceLineNumber(section, dataRowIdx);
-          dataRowIdx++;
-          const file = this.app.vault.getAbstractFileByPath(ctx.sourcePath) as TFile | null;
-          if (!file || lineNum == null) return;
-          const srcLine = await getSourceLine(this, file, lineNum);
+      el.querySelectorAll('table').forEach(async (table, tableIdx) => {
+        const getSection = () => (typeof ctx.getSectionInfo === 'function' ? ctx.getSectionInfo(el) : null);
+        const section = getSection();
+        const file = this.app.vault.getAbstractFileByPath(ctx.sourcePath) as TFile | null;
+        if (!file || !section) return;
+        const lines = await getSourceLines(this, file);
+        if (!lines) return;
+        const header = findTable(lines, section, tableIdx);
+        const rows = Array.from(table.querySelectorAll('tr')).filter(row => row.querySelector('td'));
+        rows.forEach((row, rowIdx) => {
+          const srcLine = lines[getSourceLineNumber(header, rowIdx) ?? -1];
           if (!srcLine) return;
+          // The note may have changed further up since then, so the row is looked up again for every click.
+          const lineNum = (current: string[]) => {
+            const found = getSourceLineNumber(findTable(current, getSection() ?? section, tableIdx), rowIdx);
+            return found != null && isSameRow(current[found] ?? '', srcLine) ? found : null;
+          };
           const counts = getCheckboxCountsPerCell(srcLine);
           let idx = 0;
           row.querySelectorAll('td').forEach((cell, cellIdx) => {

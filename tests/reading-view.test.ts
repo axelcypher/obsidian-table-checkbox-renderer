@@ -108,7 +108,7 @@ describe('Reading View', () => {
   });
 
   // The API says: "Only call this function right before you need this information to get the most up-to-date version."
-  it.fails('BUG TC-1: after a change further up, a click changes a checkbox in another row', async () => {
+  it('still finds its own row after a change further up', async () => {
     const { vault, click, text } = await open(NOTE);
     const changed = NOTE.replace('- [ ] keine Tabelle\n', '- [ ] keine Tabelle\n- [ ] neu\n');
     vault.data[PATH] = changed;
@@ -116,11 +116,22 @@ describe('Reading View', () => {
     expect(text()).toBe(switched(changed, 2));
   });
 
-  it.fails('BUG TC-2: in a table inside a callout, a click changes the row above', async () => {
+  it('changes nothing if another row is in its place', async () => {
+    const { vault, boxes, click, text } = await open(NOTE);
+    const changed = NOTE.replace('| Öl prüfen | [ ] | [x] |', '| Luft prüfen | [ ] | [x] |');
+    vault.data[PATH] = changed;
+    await click(0);
+    expect(text()).toBe(changed);
+    expect(boxes()[0].checked).toBe(false);
+  });
+
+  it('changes exactly the clicked checkbox of a table inside a callout', async () => {
     const note = '> [!todo] Liste\n> | Aufgabe | fertig |\n> | --- | --- |\n> | eins | [ ] |\n> | zwei | [ ] |';
-    const { click, text } = await open(note);
-    await click(1);
-    expect(text()).toBe(switched(note, 1));
+    for (const n of [0, 1]) {
+      const { click, text } = await open(note);
+      await click(n);
+      expect(text()).toBe(switched(note, n));
+    }
   });
 
   it.fails('BUG TC-4: the first click turns all Windows line endings of the note into Unix ones', async () => {
