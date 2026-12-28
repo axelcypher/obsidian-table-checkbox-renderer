@@ -4,7 +4,8 @@
  * @returns An array of checkbox counts per cell
  */
 export function getCheckboxCountsPerCell(line: string): number[] {
-  const cells = line.split('|');
+  // An escaped pipe, like in [[Note\|Alias]], belongs to its cell
+  const cells = line.replace(/\\\|/g, '  ').split('|');
   if (cells.length > 1 && !cells[0].trim()) cells.shift();
   if (cells.length > 1 && !cells[cells.length - 1].trim()) cells.pop();
   return cells.map(cell => (cell.match(/\[( |x)\]/g) || []).length);
