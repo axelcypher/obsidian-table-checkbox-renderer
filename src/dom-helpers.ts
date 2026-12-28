@@ -35,8 +35,8 @@ export async function handleCheckboxChange({ box, plugin, file, lineNum, idx }: 
   const vault = plugin?.app?.vault;
   if (!vault || typeof vault.process !== 'function') return; // require atomic API
   await vault.process(file, (data: string) => {
-    const lines = data.split(/\r?\n/);
-    const found = typeof lineNum === 'number' ? lineNum : lineNum(lines);
+    const lines = data.split('\n'); // a \r stays at the end of its line, so the line endings are kept
+    const found = typeof lineNum === 'number' ? lineNum : lineNum(data.split(/\r?\n/));
     if (found == null) box.checked = !box.checked; // the row is gone, so the click had no effect
     if (found == null || found >= lines.length) return data; // nothing to change
     const line = lines[found];
