@@ -134,20 +134,29 @@ describe('Reading View', () => {
     }
   });
 
-  it.fails('BUG TC-4: the first click turns all Windows line endings of the note into Unix ones', async () => {
-    const note = NOTE.replace(/\n/g, '\r\n');
-    const { click, text } = await open(note);
-    await click(0);
-    expect(text()).toBe(switched(note, 0));
+  it('keeps the line endings of the note, also mixed ones', async () => {
+    for (const note of [NOTE.replace(/\n/g, '\r\n'), NOTE.replace(/\n/, '\r\n')]) {
+      const { click, text } = await open(note);
+      await click(0);
+      expect(text()).toBe(switched(note, 0));
+    }
   });
 
   // README: inline code and text that does not match the source are left untouched
-  it.fails('BUG TC-5: inline code becomes a checkbox', async () => {
+  it('leaves inline code alone', async () => {
     const { page } = await open('| a | b |\n|---|---|\n| schreibe `[ ]` | [x] |');
     expect(page.querySelector('code')!.innerHTML).toBe('[ ]');
   });
 
-  it.fails('BUG TC-5: a link named x before the checkbox takes its click', async () => {
+  it('counts the checkboxes in code and links, but leaves their cells alone', async () => {
+    const note = '| a | b | c |\n|---|---|---|\n| `[ ]` [ ] | [x](https://example.test/a) [ ] | [ ] und [x] |';
+    const { boxes, click, text } = await open(note);
+    expect(boxes()).toHaveLength(2);
+    await click(1);
+    expect(text()).toBe(note.replace('und [x]', 'und [ ]'));
+  });
+
+  it('hits the checkbox after a link named x', async () => {
     const note = '| a | b |\n|---|---|\n| [x](https://example.test/a) | [x] |';
     const { click, text } = await open(note);
     await click(0);

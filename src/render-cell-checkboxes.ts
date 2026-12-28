@@ -1,10 +1,30 @@
 import type { Plugin } from 'obsidian';
 
 import { handleCheckboxChange, LineLookup } from './dom-helpers';
+import { countCheckboxes } from './live-preview-helpers';
 
 // Node type constants (for environments where Node is not globally defined)
 const TEXT_NODE = 3;
 const ELEMENT_NODE = 1;
+
+/** Elements whose text must never be turned into checkboxes. */
+const SKIP_SELECTOR = 'code, pre, .cm-editor, input, textarea';
+
+/** Collects the text nodes of a cell that may contain checkbox patterns. */
+export function candidateTextNodes(cell: HTMLElement): Text[] {
+  const out: Text[] = [];
+  const walk = (node: Node) => {
+    for (const child of Array.from(node.childNodes)) {
+      if (child.nodeType === TEXT_NODE) {
+        out.push(child as Text);
+      } else if (child.nodeType === ELEMENT_NODE && !(child as Element).matches(SKIP_SELECTOR)) {
+        walk(child);
+      }
+    }
+  };
+  walk(cell);
+  return out;
+}
 
 export interface RenderCellCheckboxesOptions {
   cell: HTMLElement;
@@ -19,7 +39,8 @@ export interface RenderCellCheckboxesOptions {
 
 /**
  * Renders checkboxes and spans into a table cell based on its text content.
- * Preserves existing element nodes (links, etc.) and only processes text nodes.
+ * Preserves existing element nodes (links, etc.) and only processes text nodes outside of code.
+ * A cell that does not show as many checkboxes as its source has stays as it is.
  * @param options - Rendering options and context
  * @param options.cell - The table cell element
  * @param options.cellIdx - The cell index in the row
@@ -28,8 +49,8 @@ export interface RenderCellCheckboxesOptions {
  * @param options.lineNum - The line number in the file, or how to find it when it is needed
  * @param options.file - The file being modified
  * @param options.plugin - The plugin instance
- * @param options.idx - The global checkbox index
- * @returns The next global checkbox index after rendering
+ * @param options.idx - The index of the cell's first checkbox within the source line
+ * @returns The index after the last rendered checkbox
  */
 export function renderCellCheckboxes({
   cell,
@@ -76,35 +97,18 @@ export function renderCellCheckboxes({
     return fragment;
   };
 
-  /**
-   * Recursively process all child nodes, preserving element nodes
-   * and only transforming text nodes that contain checkbox patterns.
-   */
-  const processNode = (node: Node): void => {
-    const childNodes = Array.from(node.childNodes);
-    for (const child of childNodes) {
-      if (child.nodeType === TEXT_NODE) {
-        const replacements = processTextNode(child as Text);
-        if (replacements.length === 1 && replacements[0] === child) {
-          // No change needed
-          continue;
-        }
-        // Replace the text node with the new nodes
-        const parent = child.parentNode;
-        if (parent) {
-          replacements.forEach(newNode => {
-            parent.insertBefore(newNode, child);
-          });
-          parent.removeChild(child);
-        }
-      } else if (child.nodeType === ELEMENT_NODE) {
-        // Recursively process element nodes (but preserve the element itself)
-        processNode(child);
-      }
-    }
-  };
+  const nodes = candidateTextNodes(cell);
+  // Rendered text differs from source: leave the cell alone, a click could change something else.
+  if (countCheckboxes(nodes.map(n => n.textContent || '')) !== (counts[cellIdx] ?? 0)) return idx;
 
-  processNode(cell);
+  for (const node of nodes) {
+    const replacements = processTextNode(node);
+    if (replacements.length === 1 && replacements[0] === node) continue; // No change needed
+    const parent = node.parentNode;
+    if (!parent) continue;
+    replacements.forEach(newNode => parent.insertBefore(newNode, node));
+    parent.removeChild(node);
+  }
   return idx + localIdx;
 }
 

@@ -3,6 +3,7 @@ import { findTable, getCheckboxCountsPerCell, getSourceLineNumber, isSameRow } f
 import { getSourceLines } from './obsidian-helpers';
 import { renderCellCheckboxes } from './render-cell-checkboxes';
 import { livePreviewTableCheckboxes } from './live-preview';
+import { firstCheckboxIndexOfCell } from './live-preview-helpers';
 
 /**
  * Main plugin class for rendering interactive checkboxes in Markdown tables.
@@ -32,9 +33,8 @@ export default class TableCheckboxRendererPlugin extends Plugin {
             return found != null && isSameRow(current[found] ?? '', srcLine) ? found : null;
           };
           const counts = getCheckboxCountsPerCell(srcLine);
-          let idx = 0;
           row.querySelectorAll('td').forEach((cell, cellIdx) => {
-            idx = renderCellCheckboxes({
+            renderCellCheckboxes({
               cell,
               cellIdx,
               counts,
@@ -42,7 +42,7 @@ export default class TableCheckboxRendererPlugin extends Plugin {
               lineNum,
               file,
               plugin: this,
-              idx
+              idx: firstCheckboxIndexOfCell(counts, cellIdx)
             });
           });
         });

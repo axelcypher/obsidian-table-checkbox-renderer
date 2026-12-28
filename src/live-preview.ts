@@ -1,6 +1,6 @@
 import { EditorView, ViewPlugin } from '@codemirror/view';
 import { getCheckboxCountsPerCell } from './markdown-helpers';
-import { renderCellCheckboxesPure } from './render-cell-checkboxes';
+import { candidateTextNodes, renderCellCheckboxesPure } from './render-cell-checkboxes';
 import {
   computeToggle,
   countCheckboxes,
@@ -8,12 +8,7 @@ import {
   isTableDelimiterLine
 } from './live-preview-helpers';
 
-const TEXT_NODE = 3;
-const ELEMENT_NODE = 1;
 const CHECKBOX_CLASS = 'task-list-item-checkbox tcr-lp-checkbox';
-
-/** Elements whose text must never be turned into checkboxes. */
-const SKIP_SELECTOR = 'code, pre, .cm-editor, input, textarea';
 
 /**
  * Finds the 1-based line number of the table's header row in the document,
@@ -38,22 +33,6 @@ function findHeaderLine(view: EditorView, table: HTMLElement): number | null {
 /** Returns the rows of a table that contain data cells (skips the header row). */
 function dataRows(table: HTMLTableElement): HTMLTableRowElement[] {
   return Array.from(table.rows).filter(r => r.querySelector('td'));
-}
-
-/** Collects the text nodes of a cell that may contain checkbox patterns. */
-function candidateTextNodes(cell: HTMLElement): Text[] {
-  const out: Text[] = [];
-  const walk = (node: Node) => {
-    for (const child of Array.from(node.childNodes)) {
-      if (child.nodeType === TEXT_NODE) {
-        out.push(child as Text);
-      } else if (child.nodeType === ELEMENT_NODE && !(child as Element).matches(SKIP_SELECTOR)) {
-        walk(child);
-      }
-    }
-  };
-  walk(cell);
-  return out;
 }
 
 /**
