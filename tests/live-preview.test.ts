@@ -165,7 +165,7 @@ describe('Live Preview', () => {
     expect(seen).not.toHaveBeenCalled();
   });
 
-  it.fails('BUG TC-3: next to a link with an alias, a click changes the wrong checkbox', async () => {
+  it('changes the clicked checkbox next to a link with an alias', async () => {
     const note = '| Aufgabe | Mo | Di |\n|---|---|---|\n| [[Ziel\\|Alias]] | [ ] | [ ] |';
     const { view, boxes, click, text } = await open(note);
     await click(view.contentDOM.querySelector('td:last-child input')!);

@@ -23,23 +23,28 @@ export function createCheckboxElement(cell: HTMLElement, checked: boolean, onCha
   return box;
 }
 
+/** The number of a line, or a function that finds it in the current lines of the note (null if it is gone). */
+export type LineLookup = number | ((lines: string[]) => number | null);
+
 /**
  * Handles checkbox state changes and updates the corresponding markdown line.
  * @param params - Object containing box, plugin, file, lineNum, and idx
  * @returns Promise<void>
  */
-export async function handleCheckboxChange({ box, plugin, file, lineNum, idx }: { box: HTMLInputElement, plugin: any, file: any, lineNum: number, idx: number }): Promise<void> {
+export async function handleCheckboxChange({ box, plugin, file, lineNum, idx }: { box: HTMLInputElement, plugin: any, file: any, lineNum: LineLookup, idx: number }): Promise<void> {
   const vault = plugin?.app?.vault;
   if (!vault || typeof vault.process !== 'function') return; // require atomic API
   await vault.process(file, (data: string) => {
     const lines = data.split(/\r?\n/);
-    if (lineNum >= lines.length) return data; // nothing to change
-    const line = lines[lineNum];
+    const found = typeof lineNum === 'number' ? lineNum : lineNum(lines);
+    if (found == null) box.checked = !box.checked; // the row is gone, so the click had no effect
+    if (found == null || found >= lines.length) return data; // nothing to change
+    const line = lines[found];
     const srcMatches = [...line.matchAll(/\[( |x)\]/g)];
     const mIdx = srcMatches[idx]?.index ?? -1;
     if (mIdx === -1) return data; // nothing to change
     const newState = box.checked ? '[x]' : '[ ]';
-    lines[lineNum] = line.substring(0, mIdx) + newState + line.substring(mIdx + 3);
+    lines[found] = line.substring(0, mIdx) + newState + line.substring(mIdx + 3);
     box.checked = newState === '[x]';
     return lines.join('\n');
   });

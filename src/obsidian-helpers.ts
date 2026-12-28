@@ -12,6 +12,19 @@ export function getActiveFile(plugin: Plugin): TFile | null {
 }
 
 /**
+ * Reads the file and returns its lines, or null on error.
+ * @param plugin - The plugin instance with app and vault
+ * @param file - The file to read
+ */
+export async function getSourceLines(plugin: Plugin, file: TFile): Promise<string[] | null> {
+	try {
+		return (await plugin.app.vault.read(file)).split(/\r?\n/);
+	} catch {
+		return null;
+	}
+}
+
+/**
  * Reads the file and returns the line at the given index, or null if out of bounds or error.
  * @param plugin - The plugin instance with app and vault
  * @param file - The file to read
@@ -19,11 +32,5 @@ export function getActiveFile(plugin: Plugin): TFile | null {
  * @returns The line at the given index, or null if out of bounds or error
  */
 export async function getSourceLine(plugin: Plugin, file: TFile, idx: number): Promise<string | null> {
-	try {
-		const content = await plugin.app.vault.read(file);
-		const lines = content.split(/\r?\n/);
-		return idx >= 0 && idx < lines.length ? lines[idx] : null;
-	} catch {
-		return null;
-	}
+	return (await getSourceLines(plugin, file))?.[idx] ?? null;
 }

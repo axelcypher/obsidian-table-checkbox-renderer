@@ -1,6 +1,6 @@
 import type { Plugin } from 'obsidian';
 
-import { handleCheckboxChange } from './dom-helpers';
+import { handleCheckboxChange, LineLookup } from './dom-helpers';
 
 // Node type constants (for environments where Node is not globally defined)
 const TEXT_NODE = 3;
@@ -11,7 +11,7 @@ export interface RenderCellCheckboxesOptions {
   cellIdx: number;
   counts: number[];
   srcLine: string;
-  lineNum: number;
+  lineNum: LineLookup;
   file: any;
   plugin: Plugin;
   idx: number;
@@ -25,7 +25,7 @@ export interface RenderCellCheckboxesOptions {
  * @param options.cellIdx - The cell index in the row
  * @param options.counts - Array of checkbox counts per cell
  * @param options.srcLine - The source line for the row
- * @param options.lineNum - The line number in the file
+ * @param options.lineNum - The line number in the file, or how to find it when it is needed
  * @param options.file - The file being modified
  * @param options.plugin - The plugin instance
  * @param options.idx - The global checkbox index
