@@ -1,6 +1,6 @@
 {
   "name": "axlc-table-checkbox-renderer-revamped",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Interactive checkboxes for Markdown tables in Reading View and Live Preview. Toggling updates the Markdown file. Private revamp of Table Checkbox Renderer by Daniel Aguerrevere.",
   "main": "main.js",
